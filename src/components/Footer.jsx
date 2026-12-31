@@ -15,7 +15,7 @@ export default function Footer() {
             <Link key={c} to={`/shop?category=${c}`} className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">{c}</Link>
           ))}
           <Link to="/support" className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">Support</Link>
-          <Link to="/complaints" className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">Complaints</Link>
+          <Link to="/admin" className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">Admin</Link>
         </nav>
       </div>
     </footer>

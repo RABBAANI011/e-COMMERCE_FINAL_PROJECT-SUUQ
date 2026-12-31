@@ -1,5 +1,6 @@
 const Stars = () => '★★★★★';
 export default function Rating({ value }) {
+  if (!value) return <span className="text-sm text-stone-600">New</span>;
   return (
     <span className="inline-flex items-center gap-1.5 text-sm" role="img" aria-label={`Rated ${value} out of 5`}>
       <span className="relative text-stone-300">

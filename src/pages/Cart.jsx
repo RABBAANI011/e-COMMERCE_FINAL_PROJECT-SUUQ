@@ -25,7 +25,7 @@ export default function Cart() {
           <ul className="space-y-4">
             {items.map((i) => (
               <li key={i.id} className="card flex gap-4 p-3 sm:p-4">
-                <Link to={`/product/${i.id}`} className="shrink-0"><img src={i.image} alt={i.name} className="size-24 rounded-2xl sm:size-28" /></Link>
+                <Link to={`/product/${i.id}`} className="shrink-0"><img src={i.image} alt={i.name} className="size-24 rounded-2xl object-cover sm:size-28" /></Link>
                 <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>

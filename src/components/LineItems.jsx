@@ -1,6 +1,8 @@
-import { getProduct } from '../data/products';
 import { money } from '../lib/format';
+import { useStore } from '../StoreContext';
+
 export default function LineItems({ items }) {
+  const { getProduct } = useStore();
   return (
     <ul className="space-y-4">
       {items.map((i) => (

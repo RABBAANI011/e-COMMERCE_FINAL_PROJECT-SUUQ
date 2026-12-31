@@ -7,6 +7,7 @@ const paths = {
   minus: 'M5 12h14',
   trash: 'M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5',
   message: 'M4 5h16v11H9l-5 4V5Zm4 4h8m-8 3h5',
+  user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0',
   check: 'm5 13 4 4L19 7',
 };
 export default function Icon({ name, className = 'size-5' }) {

@@ -1,122 +1,113 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { getProduct } from './data/products';
-import { DELIVERY_FEE, FREE_DELIVERY_FROM } from './data/store';
+import { totalsOf } from './backend/order';
 import { load, save } from './lib/storage';
 
 const CART_KEY = 'suuqa.cart';
-const ORDERS_KEY = 'suuqa.orders';
-const COMPLAINTS_KEY = 'suuqa.complaints';
 const StoreContext = createContext(null);
 export const useStore = () => useContext(StoreContext);
 
-const loadOrders = () => {
-  const saved = load(ORDERS_KEY, []);
-  return Array.isArray(saved) ? saved.filter((o) => o && Array.isArray(o.items)) : [];
+const loadCart = () => {
+  const saved = load(CART_KEY, []);
+  return Array.isArray(saved) ? saved.filter((i) => i && Number.isInteger(i.qty) && i.qty > 0) : [];
 };
 
-const loadComplaints = () => {
-  const saved = load(COMPLAINTS_KEY, []);
-  return Array.isArray(saved) ? saved.filter((c) => c && c.number && typeof c.phone === 'string') : [];
-};
-
-// What is left to buy: the starting stock minus everything already ordered.
-const stockLeft = (id, orders) => {
-  const sold = orders.flatMap((o) => o.items).reduce((n, i) => (i.id === id ? n + i.qty : n), 0);
-  return Math.max(0, (getProduct(id)?.stock ?? 0) - sold);
-};
-
-// Drop unknown products and bad quantities, and never exceed the stock.
-const cleanCart = (cart, orders) =>
-  (Array.isArray(cart) ? cart : [])
-    .filter((i) => i && getProduct(i.id) && Number.isInteger(i.qty) && i.qty > 0)
-    .map((i) => ({ id: i.id, qty: Math.min(i.qty, stockLeft(i.id, orders)) }))
-    .filter((i) => i.qty > 0);
-
-const loadCart = (orders) => cleanCart(load(CART_KEY, []), orders);
-
-export function StoreProvider({ children }) {
-  const [orders, setOrders] = useState(loadOrders);
-  const [cart, setCart] = useState(() => loadCart(loadOrders()));
-  const [complaints, setComplaints] = useState(loadComplaints);
+// `backend` is backend/local.js (demo) or backend/cloud.js (Firebase). Both offer the same functions.
+export function StoreProvider({ backend, children }) {
+  // undefined or null means still loading; a signed-out user is `null` once loaded.
+  const [user, setUser] = useState(undefined);
+  const [products, setProducts] = useState(null);
+  const [orders, setOrders] = useState(null);
+  const [complaints, setComplaints] = useState(null);
+  const [customers, setCustomers] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [savedCart, setCart] = useState(loadCart);
   const [toast, setToast] = useState(null);
   const timer = useRef();
 
-  useEffect(() => save(CART_KEY, cart), [cart]);
-  useEffect(() => save(ORDERS_KEY, orders), [orders]);
-  useEffect(() => save(COMPLAINTS_KEY, complaints), [complaints]);
+  const onError = useCallback((e) => {
+    console.error(e);
+    setFailed(true);
+  }, []);
 
-  // Keep other open tabs in step.
+  useEffect(() => backend.watchUser(setUser, onError), [backend, onError]);
+  useEffect(() => backend.watchProducts(setProducts, onError), [backend, onError]);
+
+  const { uid, admin } = user ?? {};
   useEffect(() => {
-    const sync = (e) => {
-      if (e.key === CART_KEY || e.key === ORDERS_KEY || e.key === null) {
-        const latest = loadOrders();
-        setOrders(latest);
-        setCart(loadCart(latest));
-      }
-      if (e.key === COMPLAINTS_KEY || e.key === null) setComplaints(loadComplaints());
-    };
+    setOrders(null);
+    setComplaints(null);
+    setCustomers(null);
+    if (!uid) return;
+    const stops = [backend.watchOrders({ uid, admin }, setOrders, onError), backend.watchComplaints({ uid, admin }, setComplaints, onError)];
+    if (admin) stops.push(backend.watchCustomers(setCustomers, onError));
+    return () => stops.forEach((stop) => stop());
+  }, [backend, uid, admin, onError]);
+
+  useEffect(() => save(CART_KEY, savedCart), [savedCart]);
+  useEffect(() => {
+    const sync = (e) => (e.key === CART_KEY || e.key === null) && setCart(loadCart());
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, []);
 
   const closeToast = useCallback(() => setToast(null), []);
-  const showToast = (message) => {
+  const showToast = (message, cartLink = false) => {
     clearTimeout(timer.current);
-    setToast({ message, key: Date.now() });
+    setToast({ message, cartLink, key: Date.now() });
     timer.current = setTimeout(closeToast, 3000);
   };
 
-  const available = (id) => stockLeft(id, orders);
+  const getProduct = (id) => products?.find((p) => p.id === id);
+  const available = (id) => getProduct(id)?.stock ?? 0;
+
+  // Leave out products that are gone and never exceed the stock.
+  const cart = useMemo(
+    () =>
+      savedCart.flatMap((i) => {
+        const product = products?.find((p) => p.id === i.id);
+        const qty = Math.min(i.qty, product?.stock ?? 0);
+        return qty > 0 ? [{ ...product, qty }] : [];
+      }),
+    [savedCart, products],
+  );
+  const totals = useMemo(() => totalsOf(cart), [cart]);
   const inCart = (id) => cart.find((i) => i.id === id)?.qty ?? 0;
 
-  const setQty = (id, qty) => setCart((c) => cleanCart(c.map((i) => (i.id === id ? { ...i, qty } : i)), orders));
+  const putInCart = (id, qty) => setCart((c) => (c.some((i) => i.id === id) ? c.map((i) => (i.id === id ? { id, qty } : i)) : [...c, { id, qty }]));
   const removeItem = (id) => setCart((c) => c.filter((i) => i.id !== id));
   const addToCart = (id, qty = 1) => {
     const added = Math.min(qty, available(id) - inCart(id));
-    if (added <= 0) return showToast('You already have all of our stock in your cart');
-    setCart((c) =>
-      cleanCart(
-        c.some((i) => i.id === id) ? c.map((i) => (i.id === id ? { ...i, qty: i.qty + added } : i)) : [...c, { id, qty: added }],
-        orders,
-      ),
-    );
-    showToast(`${getProduct(id).name}${added > 1 ? ` × ${added}` : ''} added to cart`);
+    if (added <= 0) return showToast('You already have all of our stock in your cart', true);
+    putInCart(id, inCart(id) + added);
+    showToast(`${getProduct(id).name}${added > 1 ? ` × ${added}` : ''} added to cart`, true);
   };
 
-  const totals = useMemo(() => {
-    const items = cart.map((i) => ({ ...getProduct(i.id), qty: i.qty }));
-    // Add up in cents so decimals stay exact.
-    const subtotal = items.reduce((n, i) => n + Math.round(i.price * 100) * i.qty, 0) / 100;
-    const delivery = !items.length || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
-    return { items, count: cart.reduce((n, i) => n + i.qty, 0), subtotal, delivery, total: subtotal + delivery };
-  }, [cart]);
-
-  const placeOrder = (customer) => {
-    const order = {
-      number: `SQ-${Date.now().toString(36).toUpperCase()}`,
-      date: new Date().toISOString(),
-      customer,
-      items: totals.items.map(({ id, name, price, qty }) => ({ id, name, price, qty })),
-      subtotal: totals.subtotal,
-      delivery: totals.delivery,
-      total: totals.total,
-    };
-    setOrders((o) => [order, ...o]);
+  const placeOrder = async (customer) => {
+    const order = await backend.placeOrder({ user, customer, cart: cart.map(({ id, qty }) => ({ id, qty })), expectedTotal: totals.total });
     setCart([]);
     return order;
   };
+  const addComplaint = (details) => backend.addComplaint(user, details);
 
-  const addComplaint = (details) => {
-    const complaint = { ...details, number: `CP-${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), resolved: false };
-    setComplaints((c) => [complaint, ...c]);
-    return complaint;
+  // For admin buttons: do it, then say how it went.
+  const run = async (work, done) => {
+    try {
+      await work;
+      if (done) showToast(done);
+      return true;
+    } catch (e) {
+      showToast(e.message);
+      return false;
+    }
   };
-  const toggleComplaint = (number) =>
-    setComplaints((all) => all.map((c) => (c.number === number ? { ...c, resolved: !c.resolved } : c)));
 
   return (
     <StoreContext.Provider
-      value={{ ...totals, orders, toast, closeToast, available, inCart, setQty, removeItem, addToCart, placeOrder, complaints, addComplaint, toggleComplaint }}
+      value={{
+        backend, user, products, orders, complaints, customers, failed,
+        items: cart, count: cart.reduce((n, i) => n + i.qty, 0), ...totals,
+        toast, closeToast, getProduct, available, inCart, setQty: putInCart, removeItem, addToCart, placeOrder, addComplaint, run,
+      }}
     >
       {children}
     </StoreContext.Provider>
