@@ -43,7 +43,10 @@ export default function OrderConfirmation() {
           </dl>
         </section>
       </div>
-      <div className="mt-8 text-center"><Link to="/shop" className="btn btn-primary">Continue shopping</Link></div>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link to="/shop" className="btn btn-primary">Continue shopping</Link>
+        <Link to={`/support?order=${order.number}`} className="btn btn-quiet">Report a problem</Link>
+      </div>
     </div>
   );
 }
