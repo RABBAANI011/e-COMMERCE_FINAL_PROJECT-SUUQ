@@ -5,12 +5,18 @@ import { load, save } from './lib/storage';
 
 const CART_KEY = 'suuqa.cart';
 const ORDERS_KEY = 'suuqa.orders';
+const COMPLAINTS_KEY = 'suuqa.complaints';
 const StoreContext = createContext(null);
 export const useStore = () => useContext(StoreContext);
 
 const loadOrders = () => {
   const saved = load(ORDERS_KEY, []);
   return Array.isArray(saved) ? saved.filter((o) => o && Array.isArray(o.items)) : [];
+};
+
+const loadComplaints = () => {
+  const saved = load(COMPLAINTS_KEY, []);
+  return Array.isArray(saved) ? saved.filter((c) => c && c.number && typeof c.phone === 'string') : [];
 };
 
 // What is left to buy: the starting stock minus everything already ordered.
@@ -31,11 +37,13 @@ const loadCart = (orders) => cleanCart(load(CART_KEY, []), orders);
 export function StoreProvider({ children }) {
   const [orders, setOrders] = useState(loadOrders);
   const [cart, setCart] = useState(() => loadCart(loadOrders()));
+  const [complaints, setComplaints] = useState(loadComplaints);
   const [toast, setToast] = useState(null);
   const timer = useRef();
 
   useEffect(() => save(CART_KEY, cart), [cart]);
   useEffect(() => save(ORDERS_KEY, orders), [orders]);
+  useEffect(() => save(COMPLAINTS_KEY, complaints), [complaints]);
 
   // Keep other open tabs in step.
   useEffect(() => {
@@ -45,6 +53,7 @@ export function StoreProvider({ children }) {
         setOrders(latest);
         setCart(loadCart(latest));
       }
+      if (e.key === COMPLAINTS_KEY || e.key === null) setComplaints(loadComplaints());
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -97,9 +106,17 @@ export function StoreProvider({ children }) {
     return order;
   };
 
+  const addComplaint = (details) => {
+    const complaint = { ...details, number: `CP-${Date.now().toString(36).toUpperCase()}`, date: new Date().toISOString(), resolved: false };
+    setComplaints((c) => [complaint, ...c]);
+    return complaint;
+  };
+  const toggleComplaint = (number) =>
+    setComplaints((all) => all.map((c) => (c.number === number ? { ...c, resolved: !c.resolved } : c)));
+
   return (
     <StoreContext.Provider
-      value={{ ...totals, orders, toast, closeToast, available, inCart, setQty, removeItem, addToCart, placeOrder }}
+      value={{ ...totals, orders, toast, closeToast, available, inCart, setQty, removeItem, addToCart, placeOrder, complaints, addComplaint, toggleComplaint }}
     >
       {children}
     </StoreContext.Provider>

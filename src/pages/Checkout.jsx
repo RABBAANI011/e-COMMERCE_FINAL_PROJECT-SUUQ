@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import Field from '../components/Field';
 import LineItems from '../components/LineItems';
 import Totals from '../components/Totals';
 import { validateCheckout } from '../lib/validate';
@@ -10,16 +11,6 @@ const PAYMENTS = [
   { id: 'cash', label: 'Cash on delivery', hint: 'Pay when your order arrives.' },
   { id: 'mobile', label: 'Mobile money', hint: 'Demo only. You will not be charged.' },
 ];
-
-function Field({ id, label, error, as: Tag = 'input', ...rest }) {
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block font-medium">{label}</label>
-      <Tag id={id} name={id} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} className={`field ${error ? 'border-accent' : ''}`} {...rest} />
-      {error && <p id={`${id}-error`} className="mt-1.5 text-sm font-medium text-accent">{error}</p>}
-    </div>
-  );
-}
 
 export default function Checkout() {
   const { items, subtotal, delivery, total, placeOrder } = useStore();

@@ -5,11 +5,13 @@ import Navbar from './components/Navbar';
 import Toast from './components/Toast';
 import Cart from './pages/Cart';
 import Checkout from './pages/Checkout';
+import Complaints from './pages/Complaints';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import OrderConfirmation from './pages/OrderConfirmation';
 import ProductDetails from './pages/ProductDetails';
 import Shop from './pages/Shop';
+import Support from './pages/Support';
 
 export default function App() {
   const { pathname } = useLocation();
@@ -28,6 +30,8 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/order/:number" element={<OrderConfirmation />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/complaints" element={<Complaints />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

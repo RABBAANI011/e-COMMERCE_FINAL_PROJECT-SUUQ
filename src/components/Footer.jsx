@@ -10,10 +10,12 @@ export default function Footer() {
           <p className="text-xl font-extrabold tracking-tight">{STORE_NAME}</p>
           <p className="mt-1 text-sm text-stone-600">Demo store. No real payments are taken.</p>
         </div>
-        <nav className="-mx-3 flex flex-wrap" aria-label="Categories">
+        <nav className="-mx-3 flex flex-wrap" aria-label="Footer">
           {CATEGORIES.map((c) => (
             <Link key={c} to={`/shop?category=${c}`} className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">{c}</Link>
           ))}
+          <Link to="/support" className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">Support</Link>
+          <Link to="/complaints" className="flex min-h-11 items-center px-3 text-stone-600 transition hover:text-accent">Complaints</Link>
         </nav>
       </div>
     </footer>
