@@ -1,11 +1,14 @@
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
 import ProductGrid from '../components/ProductGrid';
-import { CATEGORIES, products } from '../data/products';
+import { CATEGORIES } from '../data/products';
 import { FREE_DELIVERY_FROM } from '../data/store';
 import { money } from '../lib/format';
+import { useStore } from '../StoreContext';
 
 export default function Home() {
+  const { products } = useStore();
+  const featured = products.filter((p) => p.featured);
   return (
     <>
       <section className="wrap pt-4 sm:pt-6">
@@ -19,11 +22,12 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="wrap mt-16">
+      {products.length > 0 && <section className="wrap mt-16">
         <h2 className="text-2xl font-bold sm:text-3xl">Shop by category</h2>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
           {CATEGORIES.map((c) => {
             const items = products.filter((p) => p.category === c);
+            if (!items.length) return null;
             return (
               <Link key={c} to={`/shop?category=${c}`} className="card group flex items-center gap-3 p-3 transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:gap-4">
                 <img src={items.at(-1).image} alt="" className="size-14 rounded-2xl sm:size-20" />
@@ -32,15 +36,15 @@ export default function Home() {
             );
           })}
         </div>
-      </section>
+      </section>}
 
-      <section className="wrap mt-16">
+      {featured.length > 0 && <section className="wrap mt-16">
         <div className="mb-6 flex items-center justify-between gap-4">
           <h2 className="text-2xl font-bold sm:text-3xl">Featured products</h2>
           <Link to="/shop" className="flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-accent hover:text-accent-dark">View all <Icon name="arrow" className="size-4" /></Link>
         </div>
-        <ProductGrid items={products.filter((p) => p.featured)} />
-      </section>
+        <ProductGrid items={featured} />
+      </section>}
     </>
   );
 }

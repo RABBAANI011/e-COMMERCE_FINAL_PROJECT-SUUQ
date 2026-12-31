@@ -2,9 +2,11 @@ import { useSearchParams } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
 import ProductGrid from '../components/ProductGrid';
-import { CATEGORIES, products } from '../data/products';
+import { CATEGORIES } from '../data/products';
+import { useStore } from '../StoreContext';
 
 export default function Shop() {
+  const { products } = useStore();
   // Filters live in the URL, so refresh, back and shared links keep them.
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';

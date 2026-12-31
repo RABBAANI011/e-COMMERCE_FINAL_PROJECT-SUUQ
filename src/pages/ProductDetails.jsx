@@ -4,19 +4,19 @@ import Icon from '../components/Icon';
 import ProductGrid from '../components/ProductGrid';
 import QuantityPicker from '../components/QuantityPicker';
 import Rating from '../components/Rating';
-import { getProduct, products } from '../data/products';
 import { money } from '../lib/format';
 import { useStore } from '../StoreContext';
 import NotFound from './NotFound';
 
 export default function ProductDetails() {
-  const product = getProduct(useParams().id);
+  const { id } = useParams();
+  const product = useStore().getProduct(id);
   // The key resets the quantity when you move to another product.
   return product ? <Details key={product.id} product={product} /> : <NotFound />;
 }
 
 function Details({ product }) {
-  const { addToCart, available, inCart } = useStore();
+  const { products, addToCart, available, inCart } = useStore();
   const [qty, setQty] = useState(1);
   const stock = available(product.id);
   const canAdd = stock - inCart(product.id);
@@ -35,7 +35,7 @@ function Details({ product }) {
         <Icon name="back" className="size-4" /> {product.category}
       </Link>
       <div className="mt-3 grid gap-8 md:grid-cols-2 md:items-center lg:gap-16">
-        <img src={product.image} alt={product.name} className="aspect-square w-full rounded-[2rem]" />
+        <img src={product.image} alt={product.name} className="aspect-square w-full object-cover rounded-[2rem]" />
         <div>
           <h1 className="text-3xl font-extrabold sm:text-5xl">{product.name}</h1>
           <div className="mt-3"><Rating value={product.rating} /></div>

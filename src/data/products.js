@@ -1,8 +1,8 @@
-// All products live here. To use your own photo, put it in public/products/
-// and change the `image` path. Prices are in USD.
+// The sample products a new store starts with. After that, change products on the admin page.
+// Prices are in USD.
 export const CATEGORIES = ['Electronics', 'Fashion', 'Home', 'Beauty'];
 
-export const products = [
+export const sampleProducts = [
   { id: 'wireless-headphones', name: 'Wireless Headphones', category: 'Electronics', price: 89, rating: 4.7, stock: 14, featured: true, image: 'products/headphones.jpg',
     description: 'Over-ear headphones with soft cushions, clear sound and up to 30 hours of battery life on one charge.' },
   { id: 'smart-watch', name: 'Smart Watch', category: 'Electronics', price: 129, rating: 4.5, stock: 9, featured: false, image: 'products/watch.jpg',
@@ -28,5 +28,3 @@ export const products = [
   { id: 'satin-lipstick', name: 'Satin Lipstick', category: 'Beauty', price: 16.5, rating: 4.1, stock: 22, featured: false, image: 'products/lipstick.jpg',
     description: 'A creamy rose-pink lipstick with a satin finish that stays comfortable for hours.' },
 ];
-
-export const getProduct = (id) => products.find((p) => p.id === id);

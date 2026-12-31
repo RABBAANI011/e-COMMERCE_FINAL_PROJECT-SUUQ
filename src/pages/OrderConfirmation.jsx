@@ -1,18 +1,23 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
 import Icon from '../components/Icon';
 import LineItems from '../components/LineItems';
+import Loading from '../components/Loading';
 import Totals from '../components/Totals';
 import { useStore } from '../StoreContext';
 
 export default function OrderConfirmation() {
   const { number } = useParams();
-  const order = useStore().orders.find((o) => o.number === number);
+  const { state } = useLocation();
+  const { orders } = useStore();
+  // Just placed: show it at once, before the order list has caught up.
+  const order = orders?.find((o) => o.number === number) ?? (state?.order?.number === number ? state.order : null);
+  if (!order && !orders) return <Loading />;
 
   if (!order)
     return (
       <div className="wrap">
-        <EmptyState icon="search" title="Order not found" text="Orders are saved only in the browser that placed them.">
+        <EmptyState icon="search" title="Order not found" text="This order is not in your account.">
           <Link to="/shop" className="btn btn-primary">Go to shop</Link>
         </EmptyState>
       </div>
@@ -20,6 +25,7 @@ export default function OrderConfirmation() {
 
   const { customer } = order;
   const details = [
+    ['Status', order.status],
     ['Date', new Date(order.date).toLocaleDateString('en-US', { dateStyle: 'long' })],
     ['Name', customer.name], ['Phone', customer.phone], ['Address', customer.address], ['Payment', customer.payment],
   ];
@@ -43,7 +49,10 @@ export default function OrderConfirmation() {
           </dl>
         </section>
       </div>
-      <div className="mt-8 text-center"><Link to="/shop" className="btn btn-primary">Continue shopping</Link></div>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link to="/shop" className="btn btn-primary">Continue shopping</Link>
+        <Link to={`/support?order=${order.number}`} className="btn btn-quiet">Report a problem</Link>
+      </div>
     </div>
   );
 }
